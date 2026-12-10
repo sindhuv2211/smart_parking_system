@@ -1,0 +1,21 @@
+body { background-color: #f4f6f9; font-family: 'Segoe UI', sans-serif; }
+
+.stat-card { border-radius: 12px; transition: transform .2s, box-shadow .2s; }
+.stat-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,.1) !important; }
+.stat-icon { width:60px; height:60px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+
+.slot-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(90px,1fr)); gap:12px; }
+.slot-card { border-radius:10px; padding:12px 6px; text-align:center; transition:transform .15s, box-shadow .15s; box-shadow:0 2px 6px rgba(0,0,0,.08); }
+.slot-card:hover { transform:scale(1.06); box-shadow:0 6px 16px rgba(0,0,0,.15); }
+.slot-available { background:linear-gradient(135deg,#d4edda,#a8d5b5); border:2px solid #28a745; color:#155724; }
+.slot-occupied  { background:linear-gradient(135deg,#f8d7da,#f1aeb5); border:2px solid #dc3545; color:#721c24; }
+.slot-id        { font-weight:700; font-size:.95rem; }
+.slot-zone-badge{ font-size:.65rem; background:rgba(0,0,0,.15); border-radius:4px; padding:1px 4px; display:inline-block; margin:2px 0; }
+.slot-icon      { font-size:1.4rem; display:block; margin:4px 0; }
+.slot-status    { font-size:.7rem; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+
+.navbar-brand { font-size:1.3rem; letter-spacing:1px; }
+.nav-link.active { color:#ffc107 !important; font-weight:600; }
+.table th a { color:#fff; }
+.table th a:hover { color:#ffc107; }
+.card { border-radius:12px; }

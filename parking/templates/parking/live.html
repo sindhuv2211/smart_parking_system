@@ -1,0 +1,87 @@
+{% extends "parking/base.html" %}
+{% block title %}Live Parking{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <h2 class="fw-bold mb-0"><i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>Live Parking View</h2>
+  <div class="d-flex align-items-center gap-3">
+    <span class="badge bg-success px-3 py-2"><i class="bi bi-circle-fill me-1"></i>Available</span>
+    <span class="badge bg-danger px-3 py-2"><i class="bi bi-circle-fill me-1"></i>Occupied</span>
+    <span class="text-muted small" id="refresh-timer">Refreshing in 5s</span>
+  </div>
+</div>
+
+<!-- Summary -->
+<div class="row g-3 mb-4">
+  <div class="col-4">
+    <div class="card border-0 bg-light text-center py-2">
+      <div class="fw-bold fs-4">{{ slots|length }}</div>
+      <div class="text-muted small">Total</div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="card border-0 bg-success-subtle text-center py-2">
+      <div class="fw-bold fs-4 text-success" id="avail-count">0</div>
+      <div class="text-muted small">Available</div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="card border-0 bg-danger-subtle text-center py-2">
+      <div class="fw-bold fs-4 text-danger" id="occ-count">0</div>
+      <div class="text-muted small">Occupied</div>
+    </div>
+  </div>
+</div>
+
+<!-- Single Slot Grid -->
+<div class="card border-0 shadow-sm p-3">
+  <div class="slot-grid" id="slot-grid">
+    {% for slot in slots %}
+    <div class="slot-card {% if slot.status == 'Available' %}slot-available{% else %}slot-occupied{% endif %}"
+         id="slot-{{ slot.slot_id }}">
+      <div class="slot-id">{{ slot.slot_id }}</div>
+      <i class="bi {% if slot.status == 'Available' %}bi-check-lg{% else %}bi-car-front-fill{% endif %} slot-icon"></i>
+      <div class="slot-status">{{ slot.status }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  // Count initial values
+  let avail = 0, occ = 0;
+  document.querySelectorAll('.slot-card').forEach(el => {
+    el.classList.contains('slot-available') ? avail++ : occ++;
+  });
+  document.getElementById('avail-count').textContent = avail;
+  document.getElementById('occ-count').textContent = occ;
+
+  let countdown = 5;
+  const timerEl = document.getElementById("refresh-timer");
+
+  setInterval(() => {
+    countdown--;
+    timerEl.textContent = "Refreshing in " + countdown + "s";
+    if (countdown <= 0) { countdown = 5; fetchSlots(); }
+  }, 1000);
+
+  function fetchSlots() {
+    fetch("/api/slots/").then(r => r.json()).then(data => {
+      let a = 0, o = 0;
+      data.slots.forEach(s => {
+        const el = document.getElementById("slot-" + s.slot_id);
+        if (!el) return;
+        const isAvail = s.status === "Available";
+        el.className = "slot-card " + (isAvail ? "slot-available" : "slot-occupied");
+        el.querySelector(".slot-status").textContent = s.status;
+        el.querySelector(".slot-icon").className = "bi " + (isAvail ? "bi-check-lg" : "bi-car-front-fill") + " slot-icon";
+        isAvail ? a++ : o++;
+      });
+      document.getElementById("avail-count").textContent = a;
+      document.getElementById("occ-count").textContent = o;
+    });
+  }
+</script>
+{% endblock %}

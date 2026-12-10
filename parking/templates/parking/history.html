@@ -1,0 +1,156 @@
+{% extends "parking/base.html" %}
+{% block title %}Parking History{% endblock %}
+{% block content %}
+
+<h2 class="fw-bold mb-4"><i class="bi bi-clock-history text-primary me-2"></i>Parking History
+  <small class="text-muted fs-6 ms-2">IIoT Dataset</small>
+</h2>
+
+<!-- Filter Form -->
+<form method="GET" action="{% url 'history' %}" class="card border-0 shadow-sm p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Search Vehicle</label>
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="text" name="search" class="form-control" placeholder="e.g. TN01AB1234" value="{{ search }}"/>
+      </div>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Date</label>
+      <input type="date" name="date" class="form-control" value="{{ date }}"/>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Vehicle Type</label>
+      <select name="vehicle_type" class="form-select">
+        <option value="">All</option>
+        <option value="Car"              {% if v_type == 'Car'              %}selected{% endif %}>Car</option>
+        <option value="Motorcycle"       {% if v_type == 'Motorcycle'       %}selected{% endif %}>Motorcycle</option>
+        <option value="Electric Vehicle" {% if v_type == 'Electric Vehicle' %}selected{% endif %}>Electric Vehicle</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Payment</label>
+      <select name="payment_status" class="form-select">
+        <option value="">All</option>
+        <option value="Paid"   {% if pay_stat == 'Paid'   %}selected{% endif %}>Paid</option>
+        <option value="Unpaid" {% if pay_stat == 'Unpaid' %}selected{% endif %}>Unpaid</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Sort By</label>
+      <select name="sort_by" class="form-select">
+        <option value="entry_time"     {% if sort_by == 'entry_time'     %}selected{% endif %}>Entry Time</option>
+        <option value="exit_time"      {% if sort_by == 'exit_time'      %}selected{% endif %}>Exit Time</option>
+        <option value="fee"            {% if sort_by == 'fee'            %}selected{% endif %}>Fee</option>
+        <option value="duration_hours" {% if sort_by == 'duration_hours' %}selected{% endif %}>Duration</option>
+      </select>
+    </div>
+    <div class="col-md-1 d-flex gap-1">
+      <button type="submit" class="btn btn-primary w-100"><i class="bi bi-funnel-fill"></i></button>
+      <a href="{% url 'history' %}" class="btn btn-outline-secondary"><i class="bi bi-x-lg"></i></a>
+    </div>
+    <input type="hidden" name="order" value="{{ order }}"/>
+  </div>
+</form>
+
+<!-- Pandas Summary Cards -->
+{% if summary %}
+<div class="row g-3 mb-3">
+  <div class="col-sm-4 col-lg-2">
+    <div class="card border-0 bg-warning-subtle text-center py-2">
+      <div class="fw-bold text-warning">Rs.{{ summary.total_fee }}</div>
+      <div class="text-muted small">Total Fee</div>
+    </div>
+  </div>
+  <div class="col-sm-4 col-lg-2">
+    <div class="card border-0 bg-info-subtle text-center py-2">
+      <div class="fw-bold text-info">Rs.{{ summary.avg_fee }}</div>
+      <div class="text-muted small">Avg Fee</div>
+    </div>
+  </div>
+  <div class="col-sm-4 col-lg-2">
+    <div class="card border-0 bg-success-subtle text-center py-2">
+      <div class="fw-bold text-success">{{ summary.avg_duration }}h</div>
+      <div class="text-muted small">Avg Duration</div>
+    </div>
+  </div>
+  <div class="col-sm-4 col-lg-2">
+    <div class="card border-0 bg-primary-subtle text-center py-2">
+      <div class="fw-bold text-primary">{{ summary.ev_count }}</div>
+      <div class="text-muted small">EVs</div>
+    </div>
+  </div>
+  <div class="col-sm-4 col-lg-2">
+    <div class="card border-0 bg-danger-subtle text-center py-2">
+      <div class="fw-bold text-danger">{{ summary.violations }}</div>
+      <div class="text-muted small">Violations</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Count + Order -->
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <span class="text-muted small">{{ records|length }} record(s) found</span>
+  <div class="d-flex gap-2">
+    <a href="{% url 'history' %}?search={{ search }}&date={{ date }}&sort_by={{ sort_by }}&order=asc&vehicle_type={{ v_type }}&payment_status={{ pay_stat }}"
+       class="btn btn-sm {% if order == 'asc' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">
+      <i class="bi bi-sort-up"></i> ASC
+    </a>
+    <a href="{% url 'history' %}?search={{ search }}&date={{ date }}&sort_by={{ sort_by }}&order=desc&vehicle_type={{ v_type }}&payment_status={{ pay_stat }}"
+       class="btn btn-sm {% if order == 'desc' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">
+      <i class="bi bi-sort-down"></i> DESC
+    </a>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-dark">
+        <tr>
+          <th>#</th><th>Vehicle</th><th>Type</th><th>Slot</th><th>Zone</th>
+          <th><a href="{% url 'history' %}?search={{ search }}&date={{ date }}&sort_by=entry_time&order={{ next_order }}" class="text-white text-decoration-none">Entry <i class="bi bi-arrow-down-up"></i></a></th>
+          <th><a href="{% url 'history' %}?search={{ search }}&date={{ date }}&sort_by=exit_time&order={{ next_order }}" class="text-white text-decoration-none">Exit <i class="bi bi-arrow-down-up"></i></a></th>
+          <th><a href="{% url 'history' %}?search={{ search }}&date={{ date }}&sort_by=duration_hours&order={{ next_order }}" class="text-white text-decoration-none">Dur <i class="bi bi-arrow-down-up"></i></a></th>
+          <th><a href="{% url 'history' %}?search={{ search }}&date={{ date }}&sort_by=fee&order={{ next_order }}" class="text-white text-decoration-none">Fee <i class="bi bi-arrow-down-up"></i></a></th>
+          <th>Payment</th><th>EV</th><th>Violation</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td class="text-muted">{{ forloop.counter }}</td>
+          <td><span class="badge bg-dark">{{ r.vehicle_number }}</span></td>
+          <td>
+            {% if r.vehicle_type == 'Car' %}<span class="badge bg-primary">Car</span>
+            {% elif r.vehicle_type == 'Motorcycle' %}<span class="badge bg-success">Moto</span>
+            {% else %}<span class="badge bg-warning text-dark">EV</span>{% endif %}
+          </td>
+          <td><span class="badge bg-secondary">{{ r.slot.slot_id }}</span></td>
+          <td><span class="badge bg-info text-dark">{{ r.slot.zone }}</span></td>
+          <td>{{ r.entry_time|date:"Y-m-d H:i" }}</td>
+          <td>{% if r.exit_time %}{{ r.exit_time|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
+          <td>{% if r.duration_hours %}<span class="badge bg-info text-dark">{{ r.duration_hours }}h</span>{% else %}—{% endif %}</td>
+          <td>{% if r.fee %}<span class="fw-bold text-success">Rs.{{ r.fee }}</span>{% else %}—{% endif %}</td>
+          <td>
+            {% if r.payment_status == 'Paid' %}<span class="badge bg-success">Paid</span>
+            {% else %}<span class="badge bg-danger">Unpaid</span>{% endif %}
+          </td>
+          <td>{% if r.electric_vehicle %}<span class="badge bg-success">Yes</span>{% else %}<span class="badge bg-light text-dark">No</span>{% endif %}</td>
+          <td>{% if r.parking_violation %}<span class="badge bg-danger">Yes</span>{% else %}<span class="badge bg-light text-dark">No</span>{% endif %}</td>
+          <td>
+            {% if r.exit_time %}<span class="badge bg-success">Done</span>
+            {% else %}<span class="badge bg-warning text-dark">Active</span>{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="13" class="text-center text-muted py-4"><i class="bi bi-inbox fs-3 d-block mb-2"></i>No records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

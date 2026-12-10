@@ -1,0 +1,148 @@
+{% extends "parking/base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+
+<h2 class="fw-bold mb-4"><i class="bi bi-bar-chart-fill text-primary me-2"></i>Analytics Dashboard
+  <small class="text-muted fs-6 ms-2">IIoT Dataset | NumPy + Pandas</small>
+</h2>
+
+<!-- KPI Cards -->
+<div class="row g-4 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <div class="fs-2 fw-bold text-warning">Rs.{{ total_revenue }}</div>
+      <div class="text-muted small">Total Revenue</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <div class="fs-2 fw-bold text-primary">Rs.{{ avg_fee }}</div>
+      <div class="text-muted small">Avg Fee / Visit</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <div class="fs-2 fw-bold text-success">{{ avg_duration }}h</div>
+      <div class="text-muted small">Avg Duration</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <div class="fs-2 fw-bold text-info">{{ peak_hour }}:00</div>
+      <div class="text-muted small">Peak Hour</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <div class="fs-2 fw-bold text-success">{{ ev_count }}</div>
+      <div class="text-muted small">Electric Vehicles</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <div class="fs-2 fw-bold text-danger">{{ violation_count }}</div>
+      <div class="text-muted small">Violations</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <div class="fs-2 fw-bold text-success">{{ paid_count }}</div>
+      <div class="text-muted small">Paid</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <div class="fs-2 fw-bold text-warning">{{ unpaid_count }}</div>
+      <div class="text-muted small">Unpaid</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row g-4 mb-4">
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3"><i class="bi bi-clock me-2 text-primary"></i>Hourly Parking Distribution</h6>
+        <canvas id="hourlyChart" height="100"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3"><i class="bi bi-pie-chart me-2 text-primary"></i>Vehicle Types</h6>
+        <canvas id="typeChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-4 mb-4">
+  <div class="col-md-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3"><i class="bi bi-graph-up me-2 text-success"></i>Monthly Revenue Trend</h6>
+        <canvas id="trendChart" height="80"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Top Vehicles Table -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <h6 class="fw-bold mb-3"><i class="bi bi-trophy me-2 text-warning"></i>Top 5 Vehicles by Total Fee</h6>
+    <table class="table table-sm table-hover">
+      <thead class="table-dark"><tr><th>#</th><th>Vehicle</th><th>Total Fee</th></tr></thead>
+      <tbody>
+        {% for v in top_vehicles %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td><span class="badge bg-dark">{{ v.vehicle_number }}</span></td>
+          <td><span class="fw-bold text-success">Rs.{{ v.fee }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="text-center text-muted">No data</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  const hourlyChart = new Chart(document.getElementById('hourlyChart'), {
+    type: 'bar',
+    data: { labels: {{ hourly_labels|safe }}, datasets: [{ label: 'Vehicles', data: {{ hourly_values|safe }}, backgroundColor: 'rgba(25,135,84,0.7)', borderRadius: 5 }] },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  const typeCounts = {{ vehicle_type_counts|safe }};
+  new Chart(document.getElementById('typeChart'), {
+    type: 'doughnut',
+    data: { labels: Object.keys(typeCounts), datasets: [{ data: Object.values(typeCounts), backgroundColor: ['#0d6efd','#198754','#ffc107','#dc3545'] }] },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+
+  new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: { labels: {{ daily_labels|safe }}, datasets: [{ label: 'Revenue (Rs.)', data: {{ daily_values|safe }},
+      borderColor: '#ffc107', backgroundColor: 'rgba(255,193,7,0.1)',
+      fill: true, tension: 0.4, pointRadius: 4 }] },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true },
+        x: { ticks: { maxRotation: 45, minRotation: 45, font: { size: 10 } } }
+      }
+    }
+  });
+
+
+
+
+</script>
+{% endblock %}
